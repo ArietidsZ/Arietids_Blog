@@ -1,7 +1,7 @@
 import rss from '@astrojs/rss';
 import { site as blogSite } from '~/config/site';
 import { localePath, t, type Locale } from '~/i18n';
-import { getNotes, noteSlug } from '~/lib/content';
+import { getNotes, noteDescription, noteSlug } from '~/lib/content';
 import { blogPath, categoryDescription, categoryLabel, categoryPath, publicationDateReached, type BlogCategory } from '~/lib/blog';
 
 export async function notesFeed(lang: Locale, site: URL, category?: BlogCategory) {
@@ -16,7 +16,7 @@ export async function notesFeed(lang: Locale, site: URL, category?: BlogCategory
     site: new URL(localePath(lang, category ? categoryPath(category) : '/'), site).href,
     items: notes.map((n) => ({
       title: n.data.title,
-      description: n.data.description,
+      description: noteDescription(n),
       pubDate: n.data.date,
       link: new URL(localePath(lang, blogPath(noteSlug(n))), site).href,
       categories: [categoryLabel(n.data.category, lang), ...n.data.tags],

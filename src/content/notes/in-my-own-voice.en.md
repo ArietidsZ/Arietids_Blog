@@ -3,6 +3,7 @@ visibility: public
 category: tech
 lang: en
 title: "My Voice in a Dialect I Don’t Speak"
+credit: "AI-generated for testing only. Gemini Neon suggested the topic and reviewed the drafts. GPT wrote and finalized both versions."
 description: "If my phone could speak Cantonese in my voice, there’d be two of
   me at dinner. One holds out an empty bowl. The other says, “No, thanks.”"
 date: "2026-12-12"

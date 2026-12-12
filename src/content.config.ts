@@ -50,6 +50,7 @@ const notes = defineCollection({
   schema: z.object({
     visibility,
     title: z.string(),
+    credit: z.string().trim().min(1).optional(),
     description: z.string(),
     category: z.enum(blogCategories),
     lang: z.enum(['zh', 'en']),

@@ -22,4 +22,6 @@ export async function getNotes(lang?: Locale) {
 }
 
 export const noteSlug = (note: CollectionEntry<'notes'>): string => note.id.replace(/\.(zh|en)$/, '');
+export const noteDescription = ({ data }: CollectionEntry<'notes'>): string =>
+  data.credit ? `${data.credit} ${data.description}` : data.description;
 export const pendingCount = async (): Promise<number> => (await getNotes()).filter((note) => note.data.visibility === 'pending').length;

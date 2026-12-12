@@ -6,7 +6,7 @@ import Base from '~/layouts/Base.astro';
 import Icon from '~/components/ui/Icon.astro';
 import Typeset from '~/components/ui/Typeset.astro';
 import { formatDate, htmlLang, localePath, t, type Locale } from '~/i18n';
-import { getNotes, noteSlug } from '~/lib/content';
+import { getNotes, noteDescription, noteSlug } from '~/lib/content';
 import { blogPath, categoryLabel, categoryPath } from '~/lib/blog';
 import { script } from '~/lib/typeset';
 import { site } from '~/config/site';
@@ -29,8 +29,7 @@ const older = position >= 0 ? notes[position + 1] : undefined;
 const newer = position > 0 ? notes[position - 1] : undefined;
 const slug = noteSlug(note);
 const url = new URL(localePath(lang, blogPath(slug)), Astro.site).href;
-const author = site.author;
-const title = note.data.title;
+const { title, credit } = note.data;
 const jsonLd = {
   '@context': 'https://schema.org', '@type': 'BlogPosting',
   headline: title, description: note.data.description,
@@ -38,7 +37,7 @@ const jsonLd = {
   dateModified: (note.data.updated ?? note.data.date).toISOString(),
   url, mainEntityOfPage: url, inLanguage: htmlLang[lang],
   articleSection: categoryLabel(note.data.category, lang),
-  ...(author ? { author: { '@type': 'Person', name: author, url: site.homepage } } : {}),
+  ...(credit ? { creditText: credit } : { author: { '@type': 'Person', name: site.author, url: site.homepage } }),
   ...(note.data.tags.length ? { keywords: note.data.tags } : {}),
 };
 // Reading time: Han characters at about 400 a minute, words at about 230; code and math excluded.
@@ -60,7 +59,7 @@ const neighbour = (n: CollectionEntry<'notes'>, rel: 'prev' | 'next') => ({
 const adjacent = [older && neighbour(older, 'prev'), newer && neighbour(newer, 'next')].filter(Boolean) as ReturnType<typeof neighbour>[];
 ---
 
-<Base lang={lang} title={title} description={note.data.description} type="article" alternates={alternates}>
+<Base lang={lang} title={title} description={noteDescription(note)} type="article" alternates={alternates}>
   <Fragment slot="head">
     {remarkPluginFrontmatter.hasMath && <link rel="stylesheet" href={mathStyles} />}
     <meta property="article:published_time" content={note.data.date.toISOString()} />
@@ -83,6 +82,7 @@ const adjacent = [older && neighbour(older, 'prev'), newer && neighbour(newer, '
         <h1 data-script={script(title)} style={`view-transition-name:t-${slug}`}>
           <Typeset text={title} />
         </h1>
+        {credit && <p class="credit">{credit}</p>}
         <p class="lede">{note.data.description}</p>
         {
           (note.data.tags.length > 0 || note.data.updated || other) && (
@@ -290,6 +290,12 @@ const adjacent = [older && neighbour(older, 'prev'), newer && neighbour(newer, '
   }
   h1[data-script='han'] {
     line-height: 1.3;
+  }
+  .credit {
+    margin-top: 1rem;
+    font-size: var(--step--1);
+    color: var(--text-muted);
+    text-wrap: pretty;
   }
   .lede {
     margin-top: 1.25rem;

@@ -3,6 +3,7 @@ visibility: public
 category: tech
 lang: zh
 title: "用自己的声音，说一种自己不会讲的方言"
+credit: "本文由 AI 完成，仅作测试。Gemini Neon 提出选题并审稿，GPT 撰写并定稿。"
 description: "假如手机能用我的声音讲粤语，饭桌上就有了两个我。一个把空碗递了过去，另一个说：「唔使喇。」"
 date: "2026-12-12"
 tags: [ "Auralis", "方言", "语音合成" ]
