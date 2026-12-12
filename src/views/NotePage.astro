@@ -377,6 +377,7 @@ const adjacent = [older && neighbour(older, 'prev'), newer && neighbour(newer, '
   .outline li:not(.subheading) a::before {
     counter-increment: section;
     content: counter(section, decimal-leading-zero);
+    flex: none;
     color: var(--text-faint);
     font: 0.8rem/1.65 var(--font-mono);
   }
