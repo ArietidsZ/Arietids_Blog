@@ -3,12 +3,22 @@
  * this script never shows a button that does nothing; here they appear and copy the block's text.
  */
 document.querySelectorAll<HTMLButtonElement>('[data-code-copy]').forEach((btn) => {
+  const figure = btn.closest('figure')!;
+  const wrap = document.createElement('button');
+  wrap.type = 'button';
+  wrap.className = 'code-copy';
+  wrap.textContent = document.documentElement.lang.startsWith('zh') ? '自动换行' : 'Wrap lines';
+  wrap.setAttribute('aria-pressed', 'false');
+  wrap.addEventListener('click', () => {
+    wrap.setAttribute('aria-pressed', String(figure.toggleAttribute('data-wrap')));
+  });
+  btn.before(wrap);
   btn.hidden = false;
   const label = btn.querySelector<HTMLElement>('[data-label]');
   const resting = label?.textContent ?? '';
   let timer = 0;
   btn.addEventListener('click', async () => {
-    const text = btn.closest('figure')?.querySelector('pre')?.innerText.replace(/\n$/, '') ?? '';
+    const text = figure.querySelector('pre')?.textContent?.replace(/\n$/, '') ?? '';
     let ok = false;
     try {
       await navigator.clipboard.writeText(text);

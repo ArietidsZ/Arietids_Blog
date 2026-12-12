@@ -99,6 +99,9 @@ test('review annotations and preview controls are never public', (t) => {
   f.write('src/content/notes/released.zh.md', post({ visibility: 'public', review: 'INTERNAL_REVIEW_CANARY_9245' }));
   f.write('dist/index.html', '<div data-preview-bar data-visibility="pending">INTERNAL_REVIEW_CANARY_9245</div>');
   f.write('dist/review/index.html', 'review');
+  f.write('dist/_astro/preview-font-a1b2c3d4e5f6.woff2', 'local-only glyphs');
+  f.write('dist/preview-font.css', '@font-face {}');
+  assert.equal(f.problems().filter(p => p.includes('preview font')).length, 2);
   assert(f.problems().some(p => p.includes('review output')));
   assert(f.problems().some(p => p.includes('notes:released.zh review')));
   assert(f.problems().some(p => p.includes('preview bar')));

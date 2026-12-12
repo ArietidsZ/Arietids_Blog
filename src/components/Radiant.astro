@@ -1,0 +1,61 @@
+---
+// A small planisphere for the journal masthead. All strokes fan out from one radiant.
+const trails = [
+  [158, 39, 127], [167, 100, 92], [179, 68, 130], [187, 96, 119],
+  [196, 45, 108], [206, 113, 77], [219, 34, 95], [233, 73, 63],
+  [248, 41, 76], [269, 79, 43], [295, 31, 57], [320, 62, 69],
+  [343, 41, 97], [3, 82, 71], [14, 38, 84], [31, 78, 69],
+  [52, 28, 85], [69, 74, 41], [94, 32, 91], [113, 78, 50], [136, 45, 107],
+] as const;
+---
+<svg class="dial" viewBox="0 0 460 278" fill="none" aria-hidden="true" data-loops>
+  <defs>
+    <radialGradient id="halo">
+      <stop stop-color="var(--accent)" stop-opacity=".35" />
+      <stop offset=".25" stop-color="var(--accent)" stop-opacity=".1" />
+      <stop offset="1" stop-color="var(--accent)" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="tail">
+      <stop stop-color="currentColor" stop-opacity="0" />
+      <stop offset="1" stop-color="currentColor" />
+    </linearGradient>
+  </defs>
+  <g transform="translate(246 136)">
+    <circle r="118" fill="url(#halo)" />
+    <g stroke="var(--line-strong)" stroke-width=".8">
+      <circle r="124" />
+      <circle r="117" stroke-dasharray="1 5.126" stroke-width="4" />
+      <circle r="83" stroke-dasharray="2 4" />
+      <circle r="49" />
+      <path d="M-198 0H189M0 -132V132" />
+      <ellipse rx="202" ry="56" transform="rotate(-17)" />
+      <ellipse rx="192" ry="49" transform="rotate(-17)" stroke-dasharray="2 6" />
+    </g>
+    {trails.map(([deg, x, length], i) => (
+      <g transform={`rotate(${deg}) translate(${x} 0)`} class:list={[i % 3 === 0 && 'cool']}>
+        <g class:list={[i % 4 === 0 ? 'meteor' : 'streak']} data-loop style={`--delay:${-i * 0.73}s`}>
+          <path d={`M0 -.15L${length} -.85v1.7L0 .15Z`} fill="url(#tail)" />
+          <circle cx={length} r={i % 4 === 0 ? 2.4 : 1.45} fill="currentColor" />
+        </g>
+      </g>
+    ))}
+    <circle r="18" stroke="currentColor" stroke-width=".6" />
+    <path d="M0 -29 Q2 -2 29 0 Q2 2 0 29 Q-2 2 -29 0 Q-2 -2 0 -29" fill="var(--mark-core)" />
+    <circle r="4" fill="var(--text)" />
+  </g>
+</svg>
+
+<style>
+  .dial { width: 100%; color: var(--accent); overflow: visible; }
+  .cool { color: var(--accent-2); }
+  .streak { opacity: 0.68; }
+  @media (prefers-reduced-motion: no-preference) {
+    .meteor { animation: pass 7.2s var(--delay) ease-in-out infinite; }
+  }
+  @keyframes pass {
+    0%, 60% { transform: translateX(0); opacity: 0.9; }
+    76% { transform: translateX(23px); opacity: 0; }
+    77% { transform: translateX(-22px); opacity: 0; }
+    100% { transform: translateX(0); opacity: 0.9; }
+  }
+</style>

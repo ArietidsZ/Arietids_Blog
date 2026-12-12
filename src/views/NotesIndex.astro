@@ -1,10 +1,12 @@
 ---
 import Base from '~/layouts/Base.astro';
 import ArticleList from '~/components/ArticleList.astro';
+import Radiant from '~/components/Radiant.astro';
+import ReadingShelf from '~/components/ReadingShelf.astro';
 import Icon from '~/components/ui/Icon.astro';
 import { localePath, t, type Locale } from '~/i18n';
-import { getNotes } from '~/lib/content';
-import { blogCategories, categoryDescription, categoryLabel, categoryPath, type BlogCategory } from '~/lib/blog';
+import { getNotes, noteSlug } from '~/lib/content';
+import { blogCategories, blogPath, categoryDescription, categoryLabel, categoryPath, type BlogCategory } from '~/lib/blog';
 
 interface Props {
   lang: Locale;
@@ -14,7 +16,8 @@ const { lang, category } = Astro.props;
 const _ = t(lang);
 const all = await getNotes(lang);
 const notes = category ? all.filter((n) => n.data.category === category) : all;
-const title = category ? `${categoryLabel(category, lang)}${lang === 'zh' ? '博客' : ' blog'}` : _('notes.title');
+const title = category ? categoryLabel(category, lang) : _('notes.title');
+const latest = notes[0];
 const description = category ? categoryDescription(category, lang) : _('notes.lede');
 const feed = category
   ? localePath(lang, `${categoryPath(category)}rss.xml`).replace(/\/$/, '')
@@ -35,9 +38,20 @@ const segments = [
 <Base lang={lang} title={title} description={description}>
   <div class="page container">
     <header class="intro">
-      <p class="label eyebrow" lang="en">{category ? categoryLabel(category, 'en') : 'Blog'}</p>
-      <h1 id="blog-title">{title}</h1>
+      <div class="heading">
+        <p class="label eyebrow" lang="en">Arietids · {category ? 'Field Notes' : 'Journal'}</p>
+        <h1 id="blog-title">{title}</h1>
+      </div>
+      <div class="art"><Radiant /></div>
       <p class="lede">{description}</p>
+      <div class="actions">
+        {latest && <a class="btn btn-primary" href={localePath(lang, blogPath(noteSlug(latest)))}>
+          {_('notes.latest')} <Icon name="arrow-right" size={16} />
+        </a>}
+        <a class="btn btn-ghost" href={feed}>
+          <Icon name="rss" size={15} />{_('notes.rss')}
+        </a>
+      </div>
     </header>
 
     <div class="toolbar">
@@ -48,50 +62,58 @@ const segments = [
           <a href={s.href} aria-current={s.current ? 'page' : undefined} style={`--vt-seg:seg-${s.id}`}>
             {s.current && <span class="thumb" aria-hidden="true" />}
             <span class="seg-label">{s.label}</span>
-            <span class="seg-n data">{s.n}</span>
+            {s.n > 0 && <span class="seg-n data">{s.n}</span>}
           </a>
         ))}
       </nav>
-      <p class="archive-meta">
-        <span class="count">{count}</span>
-        <a class="rss" href={feed}>
-          <Icon name="rss" size={14} />
-          {_('notes.rss')}
-        </a>
-      </p>
+      {notes.length > 0 && <p class="archive-meta">{count}</p>}
     </div>
 
-    {notes.length > 0 ? <ArticleList lang={lang} notes={notes} /> : <p class="empty">{_('notes.none')}</p>}
+    {latest ? <ArticleList lang={lang} notes={notes} /> : <ReadingShelf lang={lang} category={category} />}
   </div>
 </Base>
 
 <style>
   .page {
     max-width: 66rem;
-    padding-block: clamp(3.5rem, 9vw, 7rem) clamp(2rem, 5vw, 4rem);
+    padding-block: clamp(2.25rem, 5vw, 4.75rem) clamp(2rem, 6vw, 5rem);
     min-height: 72vh;
   }
   .intro {
-    max-width: 44rem;
-    margin-bottom: clamp(2.25rem, 4vw, 3.25rem);
+    display: grid;
+    align-content: center;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    column-gap: 4%;
+    margin-bottom: clamp(2.25rem, 5vw, 4rem);
+  }
+  .art {
+    grid-area: 1 / 2 / 4 / 3;
+    align-self: center;
+  }
+  .actions {
+    display: flex;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+    margin-top: 1.6rem;
   }
   .eyebrow {
     color: var(--accent);
-    margin-bottom: 1rem;
+    margin-bottom: 0.8rem;
   }
   h1 {
-    font-size: var(--step-5);
-    line-height: 1;
+    font-size: clamp(2.6rem, 6.1vw, 5.4rem);
+    line-height: 1.12;
     font-variation-settings: 'opsz' 144;
   }
   h1:lang(en) {
     letter-spacing: var(--track-display);
   }
   .lede {
-    margin-top: 1.25rem;
+    margin-top: 1.1rem;
     color: var(--text-muted);
-    font-size: var(--step-1);
-    line-height: 1.6;
+    font-size: clamp(1rem, 1.35vw, 1.2rem);
+    line-height: 1.78;
+    text-wrap: pretty;
   }
 
   .toolbar {
@@ -100,7 +122,7 @@ const segments = [
     align-items: center;
     justify-content: space-between;
     gap: 1rem 2rem;
-    margin-bottom: clamp(1.75rem, 3vw, 2.5rem);
+    margin-bottom: 1.5rem;
   }
 
   /* ---------- segmented control ---------- */
@@ -111,8 +133,6 @@ const segments = [
     border-radius: 999px;
     background: color-mix(in oklch, var(--pill-glass), var(--text) 5%);
     box-shadow: inset 0 0 0 var(--hairline) var(--line);
-    overflow-x: auto;
-    scrollbar-width: none;
   }
   .seg a {
     position: relative;
@@ -120,7 +140,7 @@ const segments = [
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
-    height: 2.25rem;
+    min-height: 2.75rem;
     padding-inline: 1rem;
     border-radius: 999px;
     font-size: var(--step--1);
@@ -163,40 +183,35 @@ const segments = [
   }
 
   .archive-meta {
-    display: flex;
-    align-items: center;
-    gap: 1.25rem;
     color: var(--text-faint);
     font-size: var(--step--1);
     font-variant-numeric: tabular-nums;
   }
-  .rss {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    color: var(--text-muted);
-    text-decoration: none;
-    transition: color 0.2s;
-  }
-  .rss:hover {
-    color: var(--accent);
-  }
-  .empty {
-    padding-block: 3rem;
-    color: var(--text-muted);
-    border-block: var(--hairline) solid var(--line);
-  }
-  @media (max-width: 40rem) {
-    .toolbar {
-      flex-direction: column;
-      align-items: stretch;
+  @media (max-width: 46rem) {
+    .intro {
+      align-items: center;
+      grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
     }
+    h1 { font-size: clamp(2rem, 11vw, 4rem); }
+    h1:lang(en) { font-size: clamp(1.8rem, 9vw, 3.7rem); }
+    .art { grid-row: 1; }
+    .lede, .actions { grid-column: 1 / -1; }
+    .actions { margin-top: 1.25rem; }
     .seg {
-      align-self: start;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      width: 100%;
     }
-    .archive-meta {
-      justify-content: space-between;
-    }
+    .seg a { justify-content: center; gap: 0.28rem; padding-inline: 0.25rem; }
+    .archive-meta { display: none; }
+  }
+  @media (max-width: 34rem) {
+    .seg:lang(en) { grid-template-columns: repeat(2, minmax(0, 1fr)); border-radius: var(--r-card); }
+    .seg:lang(en) a { border-radius: var(--r-control); }
+  }
+  @media (max-width: 23rem) {
+    .seg-n { display: none; }
+    .actions .btn { padding-inline: 0.9rem; }
   }
 </style>
 

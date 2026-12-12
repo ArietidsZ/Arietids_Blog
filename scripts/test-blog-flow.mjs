@@ -19,11 +19,12 @@ writeFileSync(join(output, 'result.json'), JSON.stringify({ passed: false, statu
 cpSync(root, temp, {
   recursive: true,
   filter: (path) => {
-    const first = relative(root, path).split('/')[0];
-    return !ignored.has(first) && !first.startsWith('.env') && !(first === 'src' && relative(root, path).startsWith('src/content/notes/'));
+    const rel = relative(root, path).replaceAll('\\', '/');
+    const first = rel.split('/')[0];
+    return !ignored.has(first) && !first.startsWith('.env') && !rel.startsWith('src/content/notes/');
   },
 });
-symlinkSync(join(root, 'node_modules'), join(temp, 'node_modules'), 'dir');
+symlinkSync(join(root, 'node_modules'), join(temp, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
 mkdirSync(join(temp, '.drafts'), { recursive: true });
 mkdirSync(join(temp, 'src/content/notes'), { recursive: true });
 const env = { ...process.env, ASTRO_TELEMETRY_DISABLED: '1', CONTENT_MODE: 'public' };
@@ -97,6 +98,9 @@ try {
   writeFileSync(join(output, 'preview-build.log'), execFileSync(process.execPath, [astroCLI, 'build'], {
     cwd: temp, env: { ...env, CONTENT_MODE: 'preview' }, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024,
   }));
+  for (const path of textFiles(join(temp, 'out')).filter(file => file.endsWith('.xml'))) {
+    assert(!readFileSync(path, 'utf8').includes('framework-'), `Draft in preview feed or sitemap: ${path}`);
+  }
   server = spawn(process.execPath, [astroCLI, 'preview', '--host', '127.0.0.1', '--port', String(port), '--ignore-lock'], { cwd: temp, env: { ...env, CONTENT_MODE: 'preview' }, stdio: 'pipe' });
   let serverLog = '';
   server.stdout.on('data', chunk => { serverLog += chunk; });
@@ -125,6 +129,8 @@ try {
       assert(await page.evaluate(hash => Boolean(document.getElementById(hash.slice(1))), href), `Missing TOC target ${href}`);
     }
     assert((await page.locator('.katex').count()) >= 2, 'Math must be rendered');
+    assert.match(await page.locator('.katex').first().evaluate(el => getComputedStyle(el).fontFamily), /KaTeX_Main/);
+    assert.equal(await page.locator('.katex-display').getAttribute('tabindex'), '0');
     assert.equal(await page.locator('.prose table').count(), 1);
     if (width === 390) {
       assert(await page.locator('.prose table').evaluate(el => el.scrollWidth > el.clientWidth), 'Wide table should scroll without squeezing its columns');
@@ -148,6 +154,15 @@ try {
     assert.deepEqual(nightAxe.violations.map(v => ({ id: v.id, nodes: v.nodes.map(n => n.target) })), []);
     await page.screenshot({ path: join(output, `article-${width}-night.png`), fullPage: true });
     if (width === 390) {
+      const pre = page.locator('.prose pre');
+      const text = await pre.textContent();
+      const wraps = page.locator('.code-bar [aria-pressed]');
+      assert(await pre.evaluate(el => el.scrollWidth > el.clientWidth));
+      await wraps.click();
+      assert(await pre.evaluate(el => el.scrollWidth === el.clientWidth));
+      assert.equal(await pre.textContent(), text, 'Soft wrapping must not change the source');
+      await wraps.click();
+      assert(await pre.evaluate(el => el.scrollWidth > el.clientWidth));
       await page.locator('.prose table').focus();
       await page.keyboard.press('ArrowRight');
       await page.waitForFunction(() => document.querySelector('.prose table').scrollLeft > 0);
@@ -174,12 +189,18 @@ try {
     assert(alternates.every(item => item[1].endsWith('/en/framework-only-en/')));
     await page.setViewportSize({ width: 1440, height: 700 });
     await page.goto(`${base}/framework-outline/`, { waitUntil: 'networkidle' });
+    assert.equal(await page.locator('link[rel="stylesheet"][href*="katex"]').count(), 0);
     for (const index of [1, 20, 3]) {
       await page.evaluate(index => {
         const h = document.getElementById(`section-${index}`);
         scrollTo({ top: scrollY + h.getBoundingClientRect().top + 200, behavior: 'instant' });
       }, index);
       await page.waitForFunction(index => document.querySelector('[data-toc] [aria-current="location"]')?.getAttribute('href') === `#section-${index}`, index);
+      assert(await page.locator('.outline [aria-current]').evaluate(el => {
+        const link = el.getBoundingClientRect();
+        const box = el.closest('.outline').getBoundingClientRect();
+        return link.top >= box.top - 1 && link.bottom <= box.bottom + 1;
+      }), 'Current heading stays visible in a long sidebar');
     }
     await page.goto(base, { waitUntil: 'networkidle' });
     const row = page.locator('.row').first();
@@ -188,6 +209,10 @@ try {
     assert.equal(await row.evaluate(el => getComputedStyle(el).scale), 'none');
     assert.equal(await row.locator('.go').evaluate(el => getComputedStyle(el).translate), 'none');
     await page.mouse.move(1, 1); await page.mouse.up();
+    await page.locator('.row[href="/framework-check/"]').click();
+    await page.locator('.adjacent a[rel="next"]').click();
+    await page.waitForLoadState('networkidle');
+    assert.equal(new URL(page.url()).pathname, '/framework-newer/');
     assert.deepEqual(errors, []);
     await context.close();
     checks.push(`preview browser ${width}px: math, code themes, table, footnotes, TOC disclosure and jump tracking, reduced-motion rows, neighbours, metadata, language links, overflow, axe`);
@@ -201,7 +226,7 @@ try {
   writeFileSync(join(output, 'public-build.log'), run([astroCLI, 'build']));
   writeFileSync(join(output, 'public-guard.log'), run(['scripts/check-public.mjs']));
   const html = readFileSync(join(temp, 'dist/framework-check/index.html'), 'utf8');
-  assert(html.includes('katex') && html.includes('astro-code') && html.includes('class="outline"'));
+  assert(html.includes('katex') && html.includes('astro-code') && /<details\b[^>]*class="[^"]*\boutline\b/.test(html));
   const xml = readFileSync(join(temp, 'dist/rss.xml'), 'utf8');
   const studyFeed = readFileSync(join(temp, 'dist/category/study/rss.xml'), 'utf8');
   assert(xml.includes('/framework-check/') && studyFeed.includes('/framework-check/'));

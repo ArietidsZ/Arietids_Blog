@@ -7,7 +7,7 @@
 import type { CollectionEntry } from 'astro:content';
 import Icon from '~/components/ui/Icon.astro';
 import Typeset from '~/components/ui/Typeset.astro';
-import { htmlLang, localePath, type Locale } from '~/i18n';
+import { htmlLang, localePath, t, type Locale } from '~/i18n';
 import { noteSlug } from '~/lib/content';
 import { blogPath, categoryLabel } from '~/lib/blog';
 import { script } from '~/lib/typeset';
@@ -17,10 +17,12 @@ interface Props {
   notes: CollectionEntry<'notes'>[];
 }
 const { lang, notes } = Astro.props;
+const _ = t(lang);
 const years = new Map<number, CollectionEntry<'notes'>[]>();
 for (const n of notes) {
   const y = n.data.date.getUTCFullYear();
-  years.set(y, [...(years.get(y) ?? []), n]);
+  if (!years.has(y)) years.set(y, []);
+  years.get(y)!.push(n);
 }
 const day = new Intl.DateTimeFormat(htmlLang[lang], { month: lang === 'zh' ? 'long' : 'short', day: 'numeric', timeZone: 'UTC' });
 let index = 0;
@@ -43,7 +45,10 @@ let index = 0;
                 <a class="row" href={localePath(lang, blogPath(slug))}>
                   <time class="date" datetime={n.data.date.toISOString().slice(0, 10)}>{day.format(n.data.date)}</time>
                   <span class="text">
-                    <span class="cat label">{categoryLabel(n.data.category, lang)}</span>
+                    <span class="cat label">
+                      {categoryLabel(n.data.category, lang)}
+                      {n.data.visibility === 'pending' && <span class="pending">{_('notes.draft')}</span>}
+                    </span>
                     <span class="title" data-script={script(title)} data-vt-title={slug} lang={lang === 'zh' && script(title) === 'latin' ? 'en' : undefined}>
                       <Typeset text={title} />
                     </span>
@@ -139,7 +144,11 @@ let index = 0;
     min-width: 0;
   }
   .cat {
-    color: var(--text-faint);
+    color: var(--accent);
+  }
+  .pending {
+    margin-left: 0.75rem;
+    color: var(--text-muted);
   }
   .title {
     font-family: var(--font-display);
@@ -158,14 +167,10 @@ let index = 0;
     letter-spacing: var(--track-title);
   }
   .desc {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
     color: var(--text-muted);
-    font-size: var(--step--1);
-    line-height: 1.6;
+    max-width: 46rem;
+    font-size: 1rem;
+    line-height: 1.75;
     text-wrap: pretty;
   }
   .go {

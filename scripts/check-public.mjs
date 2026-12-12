@@ -139,6 +139,7 @@ export function checkPublic(root = DEFAULT_ROOT, dist = join(root, 'dist'), now 
   for (const file of files) {
     const rel = relative(dist, file).split('\\').join('/');
     if (/^review(?:\/|\.|$)/.test(rel)) problems.push(`${rel}: review output in public artifact`);
+    if (/^preview-font(?:\.css|-[a-f0-9]+\.woff2)$/.test(basename(file))) problems.push(`${rel}: preview font in public artifact`);
     if (rel.startsWith('blog-media/')) {
       const slug = rel.split('/')[1];
       const source = join(root, 'public', rel);

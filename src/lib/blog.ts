@@ -9,14 +9,14 @@ const labels: Record<Locale, Record<BlogCategory, string>> = {
 };
 const descriptions: Record<Locale, Record<BlogCategory, string>> = {
   zh: {
-    tech: '开发实践、工具与技术记录。',
-    study: '课程笔记与学习记录。',
-    research: '论文阅读与研究记录。',
+    tech: '从一个具体的故障出发，追到代码里，再看修复解决了什么、又付出了什么代价。',
+    study: '用几个能手算的例子，把课堂里的定义和公式拆开来看。',
+    research: '读医疗 AI 和具身智能的论文时，我最关心模型做了什么决定，又是怎样验证的。',
   },
   en: {
-    tech: 'Development, tools, and technical notes.',
-    study: 'Course notes and learning records.',
-    research: 'Paper reading and research notes.',
+    tech: 'Following a bug into the code, testing a fix and weighing what it costs.',
+    study: 'Small examples you can work through by hand, from definitions to equations.',
+    research: 'Reading papers on medical and embodied AI with two questions in mind: what does the model decide, and how was that tested?',
   },
 };
 export const categoryLabel = (category: BlogCategory, lang: Locale) => labels[lang][category];

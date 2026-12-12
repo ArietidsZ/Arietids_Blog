@@ -1,5 +1,5 @@
 ---
-/** Floating bar shown only in preview mode. Never rendered in public builds. */
+/** In flow so the review controls never obscure an article or a code block. */
 import { t, type Locale } from '~/i18n';
 import { pendingCount } from '~/lib/content';
 
@@ -37,24 +37,14 @@ const n = await pendingCount();
 
 <style>
   .preview-bar {
-    position: fixed;
-    left: 50%;
-    bottom: max(0.9rem, env(safe-area-inset-bottom));
-    translate: -50% 0;
-    z-index: 90;
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 0.75rem;
-    padding: 0.45rem 0.6rem 0.45rem 0.9rem;
-    border: 1px solid color-mix(in oklch, var(--pending) 45%, transparent);
-    border-radius: 999px;
-    background: color-mix(in oklch, var(--surface-solid) 88%, transparent);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    box-shadow: var(--shadow);
+    padding: 0.45rem var(--gutter);
+    border-bottom: var(--hairline) solid color-mix(in oklch, var(--pending) 30%, transparent);
+    background: color-mix(in oklch, var(--pending) 6%, transparent);
     font-size: var(--step--2);
-    white-space: nowrap;
-    max-width: calc(100vw - 1.5rem);
   }
   strong {
     color: var(--pending);
@@ -86,18 +76,6 @@ const n = await pendingCount();
   }
   .marks input {
     accent-color: var(--pending);
-  }
-  a {
-    padding: 0.3rem 0.75rem;
-    border-radius: 999px;
-    background: var(--pending);
-    color: var(--pending-ink);
-    font-weight: 600;
-    text-decoration: none;
-  }
-  a:hover {
-    color: var(--pending-ink);
-    filter: brightness(1.08);
   }
   @media (max-width: 34rem) {
     .count {

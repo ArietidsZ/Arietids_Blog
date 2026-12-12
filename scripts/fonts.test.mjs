@@ -8,14 +8,14 @@ const font = readFileSync(new URL('../src/assets/fonts/noto-serif-sc.subset.woff
 const absent = String.fromCodePoint(0x10ffff);
 
 test('WOFF2 coverage comes from glyphs, excluding requested characters the font cannot draw', async () => {
-  const present = '博客A';
+  const present = '观测手记A';
   const actual = await heldCodePoints(font, present + absent);
   assert.deepEqual(actual, new Set([...present].map((c) => c.codePointAt(0))));
 });
 
 test('regenerated subsets advertise only their retained glyphs', async () => {
-  const regenerated = await subsetFont(font, '博A' + absent, { targetFormat: 'woff2', preserveNameIds: [13, 14] });
-  assert.deepEqual(await heldCodePoints(regenerated, '博客A' + absent), new Set(['博'.codePointAt(0), 65]));
+  const regenerated = await subsetFont(font, '观A' + absent, { targetFormat: 'woff2', preserveNameIds: [13, 14] });
+  assert.deepEqual(await heldCodePoints(regenerated, '观测A' + absent), new Set(['观'.codePointAt(0), 65]));
 });
 
 test('invalid font data fails instead of claiming requested characters are supported', async () => {

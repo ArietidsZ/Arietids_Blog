@@ -1,0 +1,70 @@
+---
+import { t, type Locale } from '~/i18n';
+import { categoryLabel, type BlogCategory } from '~/lib/blog';
+import Icon from './ui/Icon.astro';
+
+interface Props { lang: Locale; category?: BlogCategory | undefined }
+const { lang, category } = Astro.props;
+const _ = t(lang);
+// Public sources only. This shelf is useful even when a category has no published articles.
+const links = [
+  {
+    id: 'tech', href: 'https://github.com/ArietidsZ/auralis',
+    title: { zh: 'Auralis', en: 'Auralis' },
+    text: { zh: '离线方言传译工具。可下载 Android 预览版，或从源码构建 iOS 版。', en: 'An offline dialect interpreter. Try the Android preview or build the iOS app from source.' },
+  },
+  {
+    id: 'study', href: 'https://learn.arietids.net/demos/avl.html',
+    title: { zh: 'AVL 树的旋转', en: 'AVL tree rotations' },
+    text: { zh: '亲手删掉一个节点，观察树如何恢复平衡。', en: 'Delete a node and watch the tree rebalance. Interactive demo in Chinese.' },
+  },
+  {
+    id: 'research', href: 'https://doi.org/10.1051/itmconf/20258001037',
+    title: { zh: '医疗机器人的分层控制', en: 'Control in medical robotics' },
+    text: { zh: '一篇比较手术、诊断和康复系统的英文综述。', en: 'My review of surgical, diagnostic and rehabilitation systems.' },
+  },
+] as const;
+---
+<section class="shelf" aria-labelledby="reading">
+  <h2 id="reading">{_('notes.elsewhere')}</h2>
+  <p class="muted">{_(category ? 'notes.noneInCategory' : 'notes.none')}</p>
+  <div class="links">
+    {links.filter(({id}) => !category || category === id).map(({id, title, text, href}) => (
+      <a href={href} rel="external">
+        <span class="label">{categoryLabel(id, lang)} <Icon name="arrow-up-right" size={16} /></span>
+        <h3>{title[lang]}</h3>
+        <span class="muted">{text[lang]}</span>
+      </a>
+    ))}
+  </div>
+</section>
+
+<style>
+  h2 { font-size: var(--step-2); margin-bottom: 0.6rem; }
+  .shelf { padding-top: 1.9rem; border-top: var(--hairline) solid var(--line-strong); }
+  .links {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: 1rem;
+    margin-top: 1.5rem;
+  }
+  a {
+    padding: 1.25rem 1.45rem 1.6rem;
+    border-radius: var(--r-card);
+    corner-shape: var(--corner);
+    box-shadow: var(--edge), var(--edge-lit), var(--elev-1);
+    background: linear-gradient(145deg, var(--plate-hi), transparent 68%), var(--card-glass);
+    text-decoration: none;
+    transition: translate var(--spring-dur) var(--spring), color 0.2s;
+  }
+  .label { display: flex; justify-content: space-between; align-items: center; color: var(--accent); }
+  h3 { margin-block: 1.2rem 0.5rem; font-size: var(--step-1); }
+  a .muted { display: block; font-size: 0.95rem; }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    :global(:root:not([data-motion='off'])) a:hover { translate: 0 -3px; }
+  }
+  @media (max-width: 40rem) {
+    a { padding: 1rem 1.2rem; }
+    h3 { margin-top: 0.4rem; }
+  }
+</style>

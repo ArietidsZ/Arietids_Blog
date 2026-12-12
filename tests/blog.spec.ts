@@ -1,15 +1,18 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-for (const [prefix, title, categoryNav] of [['', '博客', '博客分类'], ['/en', 'Blog', 'Blog categories']] as const) {
+for (const [prefix, title, categoryNav] of [['', '观测手记', '博客分类'], ['/en', 'Field Notes', 'Blog categories']] as const) {
   test(`${title}: archive and three categories work without JavaScript`, async ({ browser, isMobile }) => {
     const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: isMobile ? 390 : 1440, height: 900 } });
     const page = await context.newPage();
     await page.goto(`${test.info().project.use.baseURL}${prefix}/`);
     await expect(page.locator('h1')).toHaveText(title);
-    if (await page.locator('.empty').count()) {
-      await expect(page.locator('.empty')).toHaveText(prefix ? 'No articles published yet.' : '文章尚未发布。');
-      await expect(page.locator('.archive-meta')).toContainText(prefix ? '0 articles' : '0 篇文章');
+    if (await page.locator('.archive').count()) {
+      const first = await page.locator('.archive .row').first().getAttribute('href');
+      await expect(page.locator('.actions .btn-primary')).toHaveAttribute('href', first!);
+    } else {
+      await expect(page.locator('.shelf a[rel="external"]')).toHaveCount(3);
+      await expect(page.locator('.seg-n')).toHaveCount(0);
     }
     const nav = page.getByRole('navigation', { name: categoryNav });
     await expect(nav.locator('a')).toHaveCount(4);
@@ -17,6 +20,7 @@ for (const [prefix, title, categoryNav] of [['', '博客', '博客分类'], ['/e
       await nav.locator(`a[href="${prefix}/category/${category}/"]`).click();
       await expect(page).toHaveURL(new RegExp(`${prefix}/category/${category}/$`));
       await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
+      await expect(page.locator('.actions a[href$="rss.xml"]')).toHaveAttribute('href', `${prefix}/category/${category}/rss.xml`);
       const size = await page.evaluate(() => ({ body: document.body.scrollWidth, viewport: innerWidth }));
       expect(size.body).toBeLessThanOrEqual(size.viewport);
     }

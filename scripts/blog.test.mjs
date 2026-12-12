@@ -119,11 +119,15 @@ test('draft media directories are allowed but nested articles are not', t => {
 
 test('symlinked drafts and output directories cannot redirect writes', t => {
   const root = fixture(t); const external = join(root, 'external'); mkdirSync(external);
-  symlinkSync(external, join(root, '.drafts'), 'dir');
+  const linkType = process.platform === 'win32' ? 'junction' : 'dir';
+  symlinkSync(external, join(root, '.drafts'), linkType);
   assert.throws(() => newPost({ root, slug: 'test', category: 'tech' }), /symlink/);
   rmSync(join(root, '.drafts')); mkdirSync(join(root, '.drafts'));
   writeFileSync(join(external, 'test.zh.md'), source());
-  symlinkSync(join(external, 'test.zh.md'), join(root, '.drafts/test.zh.md'));
+  // A directory junction at the draft path exercises the same lstat guard without
+  // requiring Windows Developer Mode to create a file symlink.
+  if (process.platform === 'win32') symlinkSync(external, join(root, '.drafts/test.zh.md'), linkType);
+  else symlinkSync(join(external, 'test.zh.md'), join(root, '.drafts/test.zh.md'));
   assert.throws(() => publishPost({ root, slug: 'test' }), /symlink/);
 });
 

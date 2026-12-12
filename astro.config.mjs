@@ -8,11 +8,15 @@ import { focusableTables } from './integrations/focusable-tables.mjs';
 import { articleTypography } from './integrations/article.mjs';
 
 const site = process.env.SITE_URL ?? 'https://blog.arietids.net';
+const preview = process.env.CONTENT_MODE === 'preview';
 
 export default defineConfig({
   site,
   output: 'static',
-  outDir: process.env.CONTENT_MODE === 'preview' ? './out' : './dist',
+  scopedStyleStrategy: 'class',
+  outDir: preview ? './out' : './dist',
+  // The isolated authoring test shares dependencies, never the content store.
+  cacheDir: preview ? './.astro/preview-cache' : './.astro/cache',
   trailingSlash: 'ignore',
   build: { format: 'directory' },
   i18n: {
@@ -31,7 +35,15 @@ export default defineConfig({
       }),
     },
   },
-  integrations: [mdx()],
+  integrations: [mdx(), preview && {
+    name: 'local-preview-font',
+    hooks: {
+      'astro:build:done': async () => {
+        const { previewFont } = await import('./scripts/fonts.mjs');
+        await previewFont();
+      },
+    },
+  }],
   devToolbar: { enabled: false },
   markdown: {
     processor: unified({ remarkPlugins: [remarkMath], rehypePlugins: [rehypeKatex, focusableTables, articleTypography] }),

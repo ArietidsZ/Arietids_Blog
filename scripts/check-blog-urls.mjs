@@ -58,7 +58,7 @@ for (const file of files(root).filter(file => file.endsWith('.html'))) {
 assert.deepEqual(new Set(locs(read('sitemap.xml'))), pages, 'Sitemap exactly covers public blog pages');
 assert(read('robots.txt').includes(`Sitemap: ${blog}/sitemap.xml`));
 let feeds = 0;
-for (const file of files(root).filter(file => /(?:^|\/)rss\.xml$/.test(file))) {
+for (const file of files(root).filter(file => /(?:^|[\\/])rss\.xml$/.test(file))) {
   for (const match of readFileSync(file, 'utf8').matchAll(/<link>([^<]+)<\/link>/g)) {
     const url = new URL(decode(match[1]));
     assert.equal(url.origin, blog, `${file}: RSS origin`);

@@ -8,6 +8,7 @@ import { htmlLang, localePath, locales, ogLocale, t, unlocalizedPath, type Local
 import { isPreview } from '~/lib/content';
 import { site } from '~/config/site';
 import cjkDisplayFont from '~/assets/fonts/noto-serif-sc.subset.woff2?url';
+import displayFont from '@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2?url';
 
 interface Props {
   lang: Locale;
@@ -54,6 +55,8 @@ const jsonLd = {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- The incoming document must opt in before its external stylesheets finish loading. -->
+    <style is:inline>@view-transition { navigation: auto; }</style>
     <title>{pageTitle}</title>
     <meta name="description" content={pageDescription} />
     {robots && <meta name="robots" content={robots} />}
@@ -67,6 +70,8 @@ const jsonLd = {
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <!-- Chinese pages set their largest text in this face: fetch it with the stylesheet, not after. -->
     {lang === 'zh' && <link rel="preload" href={cjkDisplayFont} as="font" type="font/woff2" crossorigin />}
+    <link rel="preload" href={displayFont} as="font" type="font/woff2" crossorigin />
+    {isPreview && import.meta.env.PROD && <link rel="stylesheet" href="/preview-font.css" />}
     <link rel="alternate" type="application/rss+xml" title={`${siteTitle} RSS`} href={localePath(lang, '/rss.xml').replace(/\/$/, '')} />
     <meta name="theme-color" content="#0b1020" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#f7f3ea" media="(prefers-color-scheme: light)" />

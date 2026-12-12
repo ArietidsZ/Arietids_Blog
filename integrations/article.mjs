@@ -43,6 +43,11 @@ export function articleTypography() {
         for (const [i, child] of (node.children ?? []).entries()) visit(child, node, i);
         return;
       }
+      if (node.tagName === 'span' && node.properties?.className) {
+        const names = classes(node);
+        if (names.includes('katex') && file.data?.astro?.frontmatter) file.data.astro.frontmatter.hasMath = true;
+        if (names.includes('katex-display')) node.properties.tabIndex = 0;
+      }
       // Code: a figure with a caption bar. The button is hidden until a script can copy.
       if (node.tagName === 'pre' && parent && parent.tagName !== 'figure') {
         const lang = String(node.properties?.dataLanguage ?? '').toLowerCase();

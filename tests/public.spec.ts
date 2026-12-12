@@ -49,7 +49,7 @@ test('the blog stays inside its initial asset budgets and CJK font covers its he
   expect(kb.font).toBeLessThanOrEqual(400);
   expect(kb.css).toBeLessThanOrEqual(80);
   expect(kb.js).toBeLessThanOrEqual(60);
-  expect(await page.evaluate(() => document.fonts.check('600 64px "Noto Serif SC Variable"', '博客'))).toBe(true);
+  expect(await page.evaluate(() => document.fonts.check('600 64px "Noto Serif SC Variable"', '观测手记'))).toBe(true);
   const unloaded = await page.evaluate(() => [...document.fonts].filter(f => f.family.includes('Noto Serif SC')).map(f => f.status));
   expect(unloaded).toEqual(['loaded']);
 });
